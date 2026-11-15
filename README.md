@@ -4,7 +4,7 @@ A full-stack web application for creating, browsing, and voting on short stories
 
 ## Live Demo
 
-https://story-board-seven.vercel.app/
+https://storyboard.amirbehamooz.com
 
 ## About the Project
 
