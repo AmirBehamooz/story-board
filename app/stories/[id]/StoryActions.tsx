@@ -1,59 +1,30 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import VoteButton from "@/app/VoteButton";
 
-export default function StoryActions({
-  storyId,
-  initialIsVoted,
-}: {
-  storyId: string;
-  initialIsVoted: boolean;
-}) {
+export default function StoryActions({ storyId }: { storyId: string }) {
   const router = useRouter();
-  const [isVoted, setIsVoted] = useState(initialIsVoted);
 
-  async function voteStory() {
-    const response = await fetch("/api/users/666/votedStories", {
-      method: "POST",
-      body: JSON.stringify({ storyId }),
-      headers: { "Content-Type": "application/json" },
-    });
-    if (response.ok) setIsVoted(true);
-  }
-
-  async function unVoteStory() {
-    const response = await fetch("/api/users/666/votedStories", {
-      method: "DELETE",
-      body: JSON.stringify({ storyId }),
-      headers: { "Content-Type": "application/json" },
-    });
-    if (response.ok) setIsVoted(false);
+  function goBack() {
+    // Opened directly (no page of this site to go back to): go to the list instead.
+    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+      router.back();
+    } else {
+      router.push("/stories");
+    }
   }
 
   return (
     <div className="flex gap-4 flex-wrap">
       <button
-        onClick={() => router.back()}
-        className="p-2 px-6 border border-quaternary rounded-sm shadow-xl/20 shadow-quaternary"
+        type="button"
+        onClick={goBack}
+        className="p-2 px-6 border border-quaternary rounded-sm shadow-xl/20 shadow-quaternary hover:bg-quaternary/10 transition-colors"
       >
         ← Back
       </button>
-      {isVoted ? (
-        <button
-          className="p-2 px-6 border border-quaternary rounded-sm bg-quaternary text-primary"
-          onClick={unVoteStory}
-        >
-          Unvote Story
-        </button>
-      ) : (
-        <button
-          className="p-2 px-6 border border-quaternary rounded-sm shadow-xl/20 shadow-quaternary"
-          onClick={voteStory}
-        >
-          Vote Story
-        </button>
-      )}
+      <VoteButton storyId={storyId} />
     </div>
   );
 }

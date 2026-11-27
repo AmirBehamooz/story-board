@@ -1,24 +1,17 @@
 import StoriesList from "../stories/StoriesList";
-import { headers } from "next/headers";
+import { getStories } from "@/lib/data";
+
+// The page itself is pre-built; which stories are voted comes from the shared
+// vote state in the browser, so it is always current (also after Back).
+export const revalidate = 3600;
 
 export default async function VotedStoriesPage() {
-  const headersList = await headers();
-  const host = headersList.get("host");
-
-  const protocol = host?.includes("localhost") ? "http" : "https";
-  const baseUrl = `${protocol}://${host}`;
-
-  const response = await fetch(
-    `${baseUrl}/api/users/666/votedStories`,
-    { cache: "no-store" }
-  );
-
-  const votedStories = await response.json();
+  const stories = await getStories();
 
   return (
     <main className="px-4 sm:px-8 py-6 flex flex-col gap-12">
       <h1 className="font-bold text-3xl md:text-5xl lg:text-6xl text-white">Voted Stories</h1>
-      <StoriesList stories={votedStories} initialVotedStories={votedStories} />
+      <StoriesList stories={stories} onlyVoted />
     </main>
   );
 }

@@ -1,7 +1,15 @@
-import NotFoundPage from "@/app/not-found";
+import { notFound } from "next/navigation";
 import Image from "next/image";
-import { headers } from "next/headers";
 import StoryActions from "./StoryActions";
+import { getStories, getStory } from "@/lib/data";
+
+// Every story page is pre-built at deploy time and refreshed hourly.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const stories = await getStories();
+  return stories.map((s) => ({ id: s.id }));
+}
 
 export default async function StoryDetailsPage({
   params,
@@ -9,33 +17,12 @@ export default async function StoryDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const story = await getStory(id);
 
-  const headersList = await headers();
-  const host = headersList.get("host");
-
-  const protocol = host?.includes("localhost") ? "http" : "https";
-  const baseUrl = `${protocol}://${host}`;
-
-  const response = await fetch(`${baseUrl}/api/stories/${id}`, {
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    return <NotFoundPage />;
-  }
-
-  const story = await response.json();
-
-  const votedResponse = await fetch(`${baseUrl}/api/users/666/votedStories`, {
-    cache: "no-store",
-  });
-  const votedStories = votedResponse.ok ? await votedResponse.json() : [];
-  const isVoted = votedStories.some(
-    (s: { id: string }) => s.id === id
-  );
+  if (!story) notFound();
 
   return (
-    <section className="px-8 py-6 flex flex-col gap-12">
+    <section className="px-4 sm:px-8 py-6 flex flex-col gap-12">
       <h1 className="font-bold text-3xl md:text-5xl lg:text-6xl text-white">{story.name}</h1>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -44,13 +31,15 @@ export default async function StoryDetailsPage({
             src={"/" + story.imageUrl}
             alt={story.name}
             fill
+            priority
+            sizes="(min-width: 768px) 50vw, 100vw"
             className="object-contain"
           />
         </figure>
         <p className="text-xl md:self-center">{story.description}</p>
       </div>
 
-      <StoryActions storyId={id} initialIsVoted={isVoted} />
+      <StoryActions storyId={id} />
     </section>
   );
 }

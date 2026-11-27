@@ -1,88 +1,82 @@
 "use client";
 
 import Image from "next/image";
-import { Story } from "../stories";
 import Link from "next/link";
-import { useState } from "react";
+import { Story } from "../stories";
+import VoteButton from "../VoteButton";
+import { useVotes } from "../VotesProvider";
 
 export default function StoriesList({
   stories,
-  initialVotedStories,
+  onlyVoted = false,
 }: {
   stories: Story[];
-  initialVotedStories: Story[];
+  /** Voted Stories page: show only the stories the user has voted for. */
+  onlyVoted?: boolean;
 }) {
-  const [votedStories, setVotedStories] = useState(initialVotedStories);
+  const { votedIds, isVoted, error } = useVotes();
 
-  async function voteStory(storyId: string) {
-    const response = await fetch("/api/users/666/votedStories", {
-      method: "POST",
-      body: JSON.stringify({ storyId }),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const updatedVotedStories = await response.json();
-    setVotedStories(updatedVotedStories);
+  if (onlyVoted && votedIds === null) {
+    return <CardsSkeleton count={3} />;
   }
 
-  function storyIsVoted(storyId: string) {
-    return votedStories.some((votedStory) => votedStory.id === storyId);
-  }
-
-  async function unVoteStory(storyId: string) {
-    const response = await fetch("/api/users/666/votedStories", {
-      method: "DELETE",
-      body: JSON.stringify({ storyId }),
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const updatedVotedStories = await response.json();
-    setVotedStories(updatedVotedStories);
-  }
+  const shown = onlyVoted ? stories.filter((s) => isVoted(s.id)) : stories;
 
   return (
-    <section className="grid gap-y-16 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
-      {stories.map((story) => (
-        <Link href={"/stories/" + story.id} key={story.id}>
-          <div className="flex gap-4 flex-col">
-            <figure className="relative w-full aspect-[16/9]">
-              <Image
-                src={"/" + story.imageUrl}
-                alt="story-image"
-                fill
-                className="object-contain"
-              />
-            </figure>
+    <>
+      {error && (
+        <p role="alert" className="rounded-sm border border-red-400/40 bg-red-500/10 px-4 py-3 text-red-200">
+          {error}
+        </p>
+      )}
 
-            <h2 className="text-xl font-bold">{story.name}</h2>
+      {onlyVoted && shown.length === 0 ? (
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-white/60 text-lg">You have not voted for any story yet.</p>
+          <Link
+            href="/stories"
+            className="px-6 py-2 bg-quaternary text-primary font-bold rounded-full hover:bg-quaternary/90 transition-colors"
+          >
+            Browse stories
+          </Link>
+        </div>
+      ) : (
+        <section className="grid gap-y-16 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((story, i) => (
+            <article key={story.id} className="flex gap-4 flex-col">
+              <Link href={"/stories/" + story.id} className="flex gap-4 flex-col group">
+                <figure className="relative w-full aspect-[16/9]">
+                  <Image
+                    src={"/" + story.imageUrl}
+                    alt={story.name}
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    priority={i < 3}
+                    className="object-contain"
+                  />
+                </figure>
+                <h2 className="text-xl font-bold group-hover:text-quaternary transition-colors">
+                  {story.name}
+                </h2>
+              </Link>
+              <VoteButton storyId={story.id} className="w-full" />
+            </article>
+          ))}
+        </section>
+      )}
+    </>
+  );
+}
 
-            {storyIsVoted(story.id) ? (
-              <button
-                className="p-2 border border-quaternary rounded-sm bg-quaternary text-primary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  unVoteStory(story.id);
-                }}
-              >
-                Unvote Story
-              </button>
-            ) : (
-              <button
-                className="p-2 border border-quaternary rounded-sm shadow-xl/20 shadow-quaternary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  voteStory(story.id);
-                }}
-              >
-                Vote Story
-              </button>
-            )}
-          </div>
-        </Link>
+export function CardsSkeleton({ count }: { count: number }) {
+  return (
+    <section className="grid gap-y-16 gap-x-10 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex gap-4 flex-col animate-pulse">
+          <div className="w-full aspect-[16/9] bg-secondary rounded-sm" />
+          <div className="h-6 w-3/4 bg-secondary rounded-sm" />
+          <div className="h-10 w-full bg-secondary rounded-sm" />
+        </div>
       ))}
     </section>
   );
